@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 영어회화 롤플레잉 시뮬레이터</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-light: #EEF2FF;
+            --primary-dark: #3730A3;
+            --success: #10B981;
+            --success-light: #ECFDF5;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --dark: #1F2937;
+            --light: #F9FAFB;
+            --gray: #9CA3AF;
+            --border-color: #E5E7EB;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #F3F4F6;
+            color: var(--dark);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 사이드바: 상황 선택 */
+        .sidebar {
+            width: 300px;
+            background-color: white;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+        }
+
+        .scenario-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .scenario-item {
+            padding: 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .scenario-item:hover {
+            border-color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        .scenario-item.active {
+            border-color: var(--primary);
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .scenario-item i {
+            font-size: 20px;
+        }
+
+        .scenario-info h4 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .scenario-info p {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* 메인 채팅 영역 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--light);
+            position: relative;
+        }
+
+        .chat-header {
+            background-color: white;
+            padding: 18px 30px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+            z-index: 5;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toggle-btn {
+            background: var(--light);
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn.active {
+            background-color: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .mission-badge {
+            background-color: #FEF3C7;
+            color: #D97706;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .chat-window {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .message {
+            display: flex;
+            gap: 14px;
+            max-width: 80%;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.ai {
+            align-self: flex-start;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: #E5E7EB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .message.ai .avatar {
+            background-color: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .message.user .avatar {
+            background-color: var(--success-light);
+            color: var(--success);
+        }
+
+        .msg-bubble-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
+        }
+
+        .msg-bubble {
+            padding: 14px 18px;
+            border-radius: 18px;
+            font-size: 15px;
+            line-height: 1.6;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            position: relative;
+        }
+
+        .message.ai .msg-bubble {
+            background-color: white;
+            border-top-left-radius: 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .message.user .msg-bubble {
+            background-color: var(--primary);
+            color: white;
+            border-top-right-radius: 0;
+        }
+
+        /* 음성 안내 가이드 */
+        .speech-guide-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            margin-left: 8px;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+        .speech-guide-btn:hover {
+            color: var(--primary-dark);
+        }
+
+        .translation {
+            font-size: 13px;
+            color: #6B7280;
+            margin-top: 8px;
+            border-top: 1px dashed var(--border-color);
+            padding-top: 6px;
+        }
+
+        .message.user .translation {
+            color: #E0E7FF;
+            border-top-color: rgba(255,255,255,0.2);
+        }
+
+        /* 평가 리포트 대시보드 카드 */
+        .eval-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 15px;
+            margin-top: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 450px;
+            align-self: flex-end;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .eval-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #F3F4F6;
+            padding-bottom: 6px;
+        }
+
+        .total-score {
+            font-size: 14px;
+            color: var(--success);
+            font-weight: 800;
+        }
+
+        .eval-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .metric {
+            background: #F9FAFB;
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .metric-name {
+            font-size: 11px;
+            color: var(--gray);
+            margin-bottom: 4px;
+        }
+
+        .metric-score {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .metric-score.perfect { color: var(--success); }
+        .metric-score.good { color: var(--primary); }
+        .metric-score.average { color: var(--warning); }
+        .metric-score.poor { color: var(--danger); }
+
+        .eval-feedback {
+            font-size: 12px;
+            color: #4B5563;
+            line-height: 1.5;
+            background-color: var(--primary-light);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+        }
+
+        /* 추천표현 도우미 패널 (우측 사이드바) */
+        .helper-panel {
+            width: 320px;
+            background-color: white;
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            z-index: 10;
+            transition: transform 0.3s ease;
+        }
+
+        .helper-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .helper-card {
+            background: var(--light);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            transition: all 0.2s;
+        }
+
+        .helper-card:hover {
+            border-color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        .helper-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 4px;
+            line-height: 1.4;
+        }
+
+        .helper-meaning {
+            font-size: 12px;
+            color: #6B7280;
+            margin-bottom: 10px;
+        }
+
+        .helper-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .helper-btn {
+            background: white;
+            border: 1px solid var(--border-color);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #4B5563;
+            transition: all 0.2s;
+        }
+
+        .helper-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        /* 하단 입력창 및 힌트 */
+        .chat-footer {
+            background-color: white;
+            padding: 20px 30px;
+            border-top: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .hint-box {
+            background-color: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #166534;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid var(--border-color);
+            border-radius: 30px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-area input:focus {
+            border-color: var(--primary);
+        }
+
+        /* 기능 버튼 디자인 */
+        .btn-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .btn-send {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-send:hover {
+            background-color: var(--primary-dark);
+            transform: scale(1.05);
+        }
+
+        .btn-mic {
+            background-color: #EF4444;
+            color: white;
+            position: relative;
+        }
+
+        .btn-mic:hover {
+            background-color: #DC2626;
+            transform: scale(1.05);
+        }
+
+        .btn-mic.recording {
+            background-color: #991B1B;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* 사운드 웨이브 애니메이션 */
+        .sound-wave-container {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 24px;
+            margin-right: 10px;
+        }
+
+        .sound-wave-container.active {
+            display: flex;
+        }
+
+        .wave-bar {
+            width: 3px;
+            height: 5px;
+            background-color: #EF4444;
+            border-radius: 3px;
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        .wave-bar:nth-child(2) { animation-delay: 0.1s; height: 12px; }
+        .wave-bar:nth-child(3) { animation-delay: 0.2s; height: 20px; }
+        .wave-bar:nth-child(4) { animation-delay: 0.3s; height: 14px; }
+        .wave-bar:nth-child(5) { animation-delay: 0.4s; height: 6px; }
+
+        @keyframes bounce {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(2.5); }
+        }
+
+        /* 마이크 권한 안내 모달 스타일 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        .modal-icon {
+            font-size: 50px;
+            color: #EF4444;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--dark);
+        }
+
+        .modal-body {
+            font-size: 14px;
+            color: #4B5563;
+            line-height: 1.6;
+            margin-bottom: 24px;
+            text-align: left;
+            background-color: var(--light);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .modal-btn:hover {
+            background-color: var(--primary-dark);
+        }
+
+        /* 비합당/부적절 대화 코칭 조언 팝업 디자인 */
+        .coach-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 23, 42, 0.6);
+            z-index: 101;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .coach-content {
+            background-color: white;
+            border-radius: 20px;
+            padding: 28px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            border-top: 6px solid var(--warning);
+        }
+
+        .coach-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #D97706;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .coach-msg {
+            font-size: 14px;
+            color: #475569;
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+
+        .coach-suggestion-box {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .coach-option {
+            background-color: #FFFBEB;
+            border: 1px solid #FDE68A;
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            text-align: left;
+        }
+
+        .coach-option-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1E293B;
+        }
+
+        .coach-option-ko {
+            font-size: 12px;
+            color: #64748B;
+        }
+
+        .coach-option-action {
+            align-self: flex-end;
+            background-color: white;
+            border: 1px solid #F59E0B;
+            color: #D97706;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .coach-option-action:hover {
+            background-color: #F59E0B;
+            color: white;
+        }
+
+        .coach-actions-footer {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .coach-close-btn {
+            background-color: #E2E8F0;
+            color: #475569;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 1;
+            transition: background 0.2s;
+        }
+
+        .coach-close-btn:hover {
+            background-color: #CBD5E1;
+        }
+
+        .coach-force-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 1;
+            transition: background 0.2s;
+        }
+
+        .coach-force-btn:hover {
+            background-color: var(--primary-dark);
+        }
+
+        /* 반응형 레이아웃 */
+        @media (max-width: 1024px) {
+            .helper-panel {
+                display: none; /* 태블릿/모바일에서는 기본 숨김 */
+                position: absolute;
+                right: 0;
+                top: 0;
+                height: 100%;
+                box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            }
+            .helper-panel.open {
+                display: flex;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+                padding: 15px;
+            }
+            .logo {
+                margin-bottom: 10px;
+            }
+            .scenario-list {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 5px;
+            }
+            .scenario-item {
+                flex-shrink: 0;
+                padding: 10px 14px;
+            }
+            .chat-window {
+                padding: 15px;
+            }
+            .chat-header {
+                padding: 12px 15px;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            .header-controls {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-comments"></i> TalkSim AI
+        </div>
+        <h3 class="section-title">Select Scenario</h3>
+        <ul class="scenario-list">
+            <li class="scenario-item active" onclick="changeScenario('cafe')">
+                <i class="fa-solid fa-coffee"></i>
+                <div class="scenario-info">
+                    <h4>The Local Cafe</h4>
+                    <p>커피와 디저트 주문하기</p>
+                </div>
+            </li>
+            <li class="scenario-item" onclick="changeScenario('airport')">
+                <i class="fa-solid fa-plane"></i>
+                <div class="scenario-info">
+                    <h4>Airport Check-in</h4>
+                    <p>수하물 체크인 및 좌석 배정</p>
+                </div>
+            </li>
+            <li class="scenario-item" onclick="changeScenario('hotel')">
+                <i class="fa-solid fa-hotel"></i>
+                <div class="scenario-info">
+                    <h4>Hotel Front Desk</h4>
+                    <p>체크인 및 특별 요청하기</p>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="chat-header">
+            <div>
+                <h3 id="current-title" style="font-size: 18px; font-weight: 700;">The Local Cafe</h3>
+                <p id="current-desc" style="font-size: 13px; color: var(--gray);">점원에게 따뜻한 아메리카노와 치즈케이크를 주문하세요.</p>
+            </div>
+            <div class="header-controls">
+                <button class="toggle-btn active" id="tts-toggle" onclick="toggleTTS()">
+                    <i class="fa-solid fa-volume-high"></i> AI 음성 재생 On
+                </button>
+                <button class="toggle-btn" id="handsfree-toggle" onclick="toggleHandsFree()">
+                    <i class="fa-solid fa-magic"></i> 자동 마이크 Off
+                </button>
+                <button class="toggle-btn active" id="helper-toggle" onclick="toggleHelperPanel()">
+                    <i class="fa-solid fa-lightbulb"></i> 추천 표현 보기
+                </button>
+                <div class="mission-badge">
+                    <i class="fa-solid fa-bullseye"></i> <span id="current-mission">미션: 아메리카노 + 치즈케이크 주문</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-window" id="chat-window">
+            <div class="message ai">
+                <div class="avatar">AI</div>
+                <div class="msg-bubble-container">
+                    <div class="msg-bubble">
+                        Welcome to Star Cafe! What can I get started for you today?
+                        <button class="speech-guide-btn" onclick="speakText('Welcome to Star Cafe! What can I get started for you today?')"><i class="fa-solid fa-volume-high"></i></button>
+                        <div class="translation">스타 카페에 오신 것을 환영합니다! 오늘 무엇을 주문하시겠어요?</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-footer">
+            <div class="hint-box" id="hint-box">
+                <i class="fa-solid fa-lightbulb" style="color: #22C55E;"></i>
+                <span><strong>추천 표현 힌트:</strong> "I'd like to get a..." 또는 "Can I have a..."를 사용해 보세요!</span>
+            </div>
+            <div class="input-area">
+                <div class="sound-wave-container" id="sound-wave">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                </div>
+                <button class="btn-circle btn-mic" id="mic-btn" onclick="toggleSpeech()" title="음성으로 말하기">
+                    <i class="fa-solid fa-microphone"></i>
+                </button>
+                <input type="text" id="user-input" placeholder="음성 버튼을 누르거나 영어 문장을 직접 입력하세요..." onkeypress="handleKeyPress(event)">
+                <button class="btn-circle btn-send" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 우측 추천 표현 도우미 패널 -->
+    <div class="helper-panel" id="helper-panel">
+        <h3 class="section-title" style="color: var(--primary); border-bottom: 2px solid var(--primary-light); padding-bottom: 8px;"><i class="fa-solid fa-lightbulb"></i> Key Expressions</h3>
+        <p style="font-size: 12px; color: var(--gray); margin-top: 6px; line-height: 1.4;">상황에 바로 대입해 볼 수 있는 원어민 핵심 문장입니다.</p>
+        <div class="helper-list" id="helper-expressions-container">
+            <!-- 자바스크립트로 동적 렌더링 -->
+        </div>
+    </div>
+
+    <!-- 마이크 접근 에러 가이드 모달 -->
+    <div id="permission-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-icon">
+                <i class="fa-solid fa-microphone-slash"></i>
+            </div>
+            <h3 class="modal-title">마이크 사용 권한이 필요합니다</h3>
+            <div class="modal-body">
+                음성 인식 대화를 시작하려면 마이크 접근 권한이 필요합니다.<br><br>
+                <strong>해결 방법:</strong><br>
+                1. 브라우저 주소창 좌측의 <strong>자물쇠 아이콘🔒</strong> 또는 <strong>사이트 정보 버튼</strong>을 클릭하세요.<br>
+                2. <strong>마이크(Microphone)</strong> 설정을 찾아 <strong>'허용(Allow)'</strong>으로 설정해 주세요.<br>
+                3. 보안 연결(HTTPS) 환경에서만 정상적으로 마이크가 작동합니다.
+            </div>
+            <button class="modal-btn" onclick="closeModal()">확인했습니다</button>
+        </div>
+    </div>
+
+    <!-- 상황 부적절성 인공지능 코치 대화 조언 팝업 -->
+    <div id="coach-modal" class="coach-modal">
+        <div class="coach-content">
+            <div class="coach-header">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>AI Coach: 대화의 흐름을 지켜볼까요?</span>
+            </div>
+            <div class="coach-msg" id="coach-modal-msg">
+                현재 대화 맥락과 다소 다른 흐름의 문장인 것 같습니다. 계속 대화를 진행하시겠어요?
+            </div>
+            <div class="coach-suggestion-box" id="coach-suggestions">
+                <!-- 자바스크립트에서 상황별 추천 템플릿 삽입 -->
+            </div>
+            <div class="coach-actions-footer">
+                <button class="coach-close-btn" onclick="closeCoachModal()">다시 작성하기</button>
+                <button class="coach-force-btn" id="coach-force-send-btn">내 표현으로 계속하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 시나리오 및 추천 표현 데이터베이스 (단계별 상태 머신 탑재)
+        const scenarios = {
+            cafe: {
+                title: "The Local Cafe",
+                desc: "점원에게 따뜻한 아메리카노와 치즈케이크를 주문하세요.",
+                mission: "미션: 아메리카노 + 치즈케이크 주문",
+                hint: "<strong>추천 표현 힌트:</strong> \"I'd like to get a...\" 또는 \"Can I have a...\"를 사용해 보세요!",
+                welcome: "Welcome to Star Cafe! What can I get started for you today?",
+                welcomeKo: "스타 카페에 오신 것을 환영합니다! 오늘 무엇을 주문하시겠어요?",
+                contextKeywords: ["americano", "cheese", "coffee", "cake", "warm", "hot", "iced", "card", "cash", "pay", "order", "want", "like", "drink", "cup", "slice"],
+                // 시나리오별 순차적 롤플레잉 핵심 흐름 설계
+                steps: [
+                    {
+                        // 0단계: 최초 주문 대기
+                        keywords: ["americano", "cheese", "cake", "coffee", "order", "want", "like"],
+                        reply: "Great choice! Hot or iced americano? And would you like that cheesecake warmed up?",
+                        replyKo: "좋은 선택입니다! 아메리카노는 따뜻하게 드릴까요, 차갑게 드릴까요? 그리고 치즈케이크는 데워드릴까요?",
+                        fallback: "Oh, are you ready to order? Today we have fresh Americano and delicious cheesecake. What would you like to order?",
+                        fallbackKo: "아, 주문하시겠어요? 오늘 저희는 신선한 아메리카노와 맛있는 치즈케이크가 준비되어 있습니다. 어떤 것을 주문하시겠어요?"
+                    },
+                    {
+                        // 1단계: 온도 및 데우기 선호도 답변 대기
+                        keywords: ["hot", "iced", "warm", "cold", "yes", "no", "please", "ice"],
+                        reply: "Perfect. Anything else for you, or is that all?",
+                        replyKo: "좋습니다. 더 필요하신 게 있으신가요, 아니면 이게 전부인가요?",
+                        fallback: "I see. But before that, would you like your americano hot or iced? And should I warm up your cheesecake?",
+                        fallbackKo: "그렇군요! 하지만 그 전에, 아메리카노는 따뜻한 것과 차가운 것 중 어떤 것으로 드릴까요? 그리고 치즈케이크는 데워드릴까요?"
+                    },
+                    {
+                        // 2단계: 추가 주문 여부 답변 대기
+                        keywords: ["all", "that's it", "nothing", "no", "yes", "please", "thank", "only"],
+                        reply: "Alright! That comes to $8.50. Will you be paying with cash or card?",
+                        replyKo: "좋습니다! 총 8.5달러입니다. 현금과 카드 중 어떤 걸로 결제하시겠어요?",
+                        fallback: "Understood. Is there anything else you'd like to add to your order, or is that all?",
+                        fallbackKo: "이해했습니다. 주문에 더 추가하고 싶으신 것이 있으신가요, 아니면 이게 전부인가요?"
+                    },
+                    {
+                        // 3단계: 결제 방법 대기 (미션 완료)
+                        keywords: ["card", "cash", "pay", "credit", "dollar"],
+                        reply: "Awesome. Here is your receipt. Your order will be ready at the counter shortly!",
+                        replyKo: "감사합니다. 여기 영수증입니다. 주문하신 메뉴는 잠시 후 카운터에서 준비해 드리겠습니다! (미션 성공!)",
+                        fallback: "We accept both credit cards and cash. How would you like to pay for your order?",
+                        fallbackKo: "저희는 신용카드와 현금 결제 모두 가능합니다. 어떻게 결제하시겠어요?"
+                    }
+                ],
+                recommendations: [
+                    { en: "I'd like a hot americano and a slice of cheesecake, please.", ko: "따뜻한 아메리카노 한 잔과 치즈케이크 한 조각 주세요." },
+                    { en: "Can I get a warmed-up cheesecake?", ko: "치즈케이크는 데워주실 수 있나요?" },
+                    { en: "Could you make my drink half-sweet?", ko: "음료를 덜 달게 만들어 주실 수 있나요?" },
+                    { en: "I will pay with my credit card.", ko: "신용카드로 결제할게요." }
+                ]
+            },
+            airport: {
+                title: "Airport Check-in",
+                desc: "항공사 카운터에서 수하물을 위탁하고 창가 좌석을 요청하세요.",
+                mission: "미션: 가방 1개 부치기 + 창가 자리 요청",
+                hint: "<strong>추천 표현 힌트:</strong> \"I'd like to check this bag.\" / \"Can I get a window seat?\"",
+                welcome: "Good morning! Where are you flying to today, and may I see your passport?",
+                welcomeKo: "좋은 아침입니다! 오늘 어디로 비행하시나요? 여권을 보여주시겠습니까?",
+                contextKeywords: ["passport", "ticket", "seoul", "new york", "here", "flight", "check", "bag", "suitcase", "luggage", "scale", "window", "aisle", "seat"],
+                steps: [
+                    {
+                        // 0단계: 목적지 및 여권 제시 대기
+                        keywords: ["passport", "to", "seoul", "new york", "here", "sure", "ticket"],
+                        reply: "Thank you. Are you checking any bags today?",
+                        replyKo: "감사합니다. 오늘 부치실 위탁 수하물이 있으신가요?",
+                        fallback: "I will need to see your passport and check your destination first. Can you show me your passport?",
+                        fallbackKo: "먼저 여권을 확인하고 목적지를 체크해야 합니다. 여권을 보여주시겠습니까?"
+                    },
+                    {
+                        // 1단계: 수하물 체크 대기
+                        keywords: ["bag", "one", "check", "suitcase", "yes", "no", "luggage", "none"],
+                        reply: "Please place it on the scale. Would you prefer a window seat or an aisle seat?",
+                        replyKo: "저울 위에 가방을 올려주세요. 창가 좌석과 통로 좌석 중 어느 쪽을 선호하시나요?",
+                        fallback: "Are you checking any suitcases or bags today? Please let me know if you have luggage to check.",
+                        fallbackKo: "오늘 위탁하여 부칠 가방이나 캐리어가 있으신가요? 수하물 여부를 알려주세요."
+                    },
+                    {
+                        // 2단계: 좌석 선호도 대기 (미션 완료)
+                        keywords: ["window", "aisle", "seat", "either", "middle"],
+                        reply: "Perfect, I've secured your preferred seat. Here is your boarding pass. Have a safe flight!",
+                        replyKo: "좋습니다, 원하시는 좌석으로 지정해 드렸습니다. 여기 탑승권입니다. 안전한 비행 되세요! (미션 성공!)",
+                        fallback: "I have seats available. Would you prefer a window seat or an aisle seat?",
+                        fallbackKo: "현재 좌석들이 남아있습니다. 창가 쪽 좌석과 통로 쪽 좌석 중 어떤 자리를 원하시나요?"
+                    }
+                ],
+                recommendations: [
+                    { en: "I have a flight to Seoul today, here is my passport.", ko: "오늘 서울행 비행기가 있습니다, 여기 여권이에요." },
+                    { en: "I'd like to check this bag, please.", ko: "이 가방을 위탁 수하물로 부치고 싶어요." },
+                    { en: "Can I get a window seat if possible?", ko: "가능하다면 창가 좌석으로 주실 수 있나요?" },
+                    { en: "Is this bag within the weight limit?", ko: "이 가방이 무게 제한 범위 내에 있나요?" }
+                ]
+            },
+            hotel: {
+                title: "Hotel Front Desk",
+                desc: "호텔 프론트에서 예약 내역을 확인하고 고층 방을 요구해보세요.",
+                mission: "미션: 체크인 진행 + 높은 층 방 요청",
+                hint: "<strong>추천 표현 힌트:</strong> \"I have a reservation under [이름]\" / \"Can I get a room on a high floor?\"",
+                welcome: "Hello, welcome to the Grand Hotel. How can I assist you today?",
+                welcomeKo: "안녕하세요, 그랜드 호텔에 오신 것을 환영합니다. 오늘 어떤 것을 도와드릴까요?",
+                contextKeywords: ["reservation", "booking", "check in", "name", "id", "passport", "key", "card", "floor", "high", "room", "stay", "breakfast"],
+                steps: [
+                    {
+                        // 0단계: 체크인 예약 의사 대기
+                        keywords: ["check in", "reservation", "booking", "room", "stay"],
+                        reply: "Certainly! May I have your name and an ID, please?",
+                        replyKo: "물론이죠! 성함과 신분증(여권 등)을 보여주시겠습니까?",
+                        fallback: "Hello! Welcome. Are you looking to check in? If you have a booking, please let me know.",
+                        fallbackKo: "안녕하세요! 환영합니다. 체크인을 진행하시겠습니까? 예약이 있으시다면 말씀해 주세요."
+                    },
+                    {
+                        // 1단계: 이름 및 신분증 대기
+                        keywords: ["name", "my name", "here", "sure", "id", "passport"],
+                        reply: "Thank you. I found your booking for a standard room. Do you have any special requests?",
+                        replyKo: "감사합니다. 예약 내역을 확인했습니다. 특별히 요청하실 사항(요청 사항)이 있으신가요?",
+                        fallback: "I need to look up your reservation first. May I have your name or booking reservation ID?",
+                        fallbackKo: "예약을 먼저 조회해야 합니다. 예약자 성함이나 예약 번호를 말씀해 주시겠습니까?"
+                    },
+                    {
+                        // 2단계: 요청 사항 대기 (미션 완료)
+                        keywords: ["high", "floor", "top", "view", "quiet", "no", "none", "breakfast"],
+                        reply: "Let me check... Yes, we have a beautiful room available on the 24th floor! Here is your keycard.",
+                        replyKo: "확인해 보겠습니다... 네, 24층에 아주 멋진 방이 남아있네요! 여기 키카드입니다. (미션 성공!)",
+                        fallback: "Do you have any special requests for your room, such as a high floor or a specific view?",
+                        fallbackKo: "방에 대해 특별히 원하시는 점이 있으신가요? 예를 들어 높은 층이나 특별한 전망 같은 것들이요."
+                    }
+                ],
+                recommendations: [
+                    { en: "I have a reservation under my name.", ko: "제 이름으로 예약되어 있습니다." },
+                    { en: "I'd like to check in, please.", ko: "체크인을 하고 싶습니다." },
+                    { en: "Can I get a room on a high floor?", ko: "높은 층에 있는 방으로 주실 수 있나요?" },
+                    { en: "What time is breakfast served in the morning?", ko: "아침 식사는 몇 시부터 제공되나요?" }
+                ]
+            }
+        };
+
+        let currentKey = 'cafe';
+        let isTTSEnabled = true;
+        let isHandsFreeEnabled = false;
+        let currentStepIndex = 0; // 현재 시나리오의 진행 단계 (0부터 시작)
+        
+        // Web Speech API STT 변수
+        let recognition = null;
+        let isRecording = false;
+        let speechStartTime = 0;
+
+        // 브라우저 음성인식 지원 확인 및 초기화
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false; // 한 문장씩 완료 후 종료
+            recognition.lang = 'en-US'; // 영어 전용 인식
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                isRecording = true;
+                speechStartTime = Date.now(); // 유창성 평가용 타이머 측정 시작
+                document.getElementById('mic-btn').classList.add('recording');
+                document.getElementById('sound-wave').classList.add('active');
+                document.getElementById('user-input').placeholder = "말씀하세요, 듣고 있습니다...";
+            };
+
+            recognition.onend = () => {
+                isRecording = false;
+                document.getElementById('mic-btn').classList.remove('recording');
+                document.getElementById('sound-wave').classList.remove('active');
+                document.getElementById('user-input').placeholder = "음성 버튼을 누르거나 영어 문장을 직접 입력하세요...";
+            };
+
+            recognition.onresult = (event) => {
+                const speechResult = event.results[0][0].transcript;
+                const confidence = event.results[0][0].confidence; // 발음 정확도 기준값 (0~1)
+                const speechDuration = (Date.now() - speechStartTime) / 1000; // 소요 시간 (초)
+
+                document.getElementById('user-input').value = speechResult;
+                
+                // 전송 및 음성 데이터 평가 패스
+                sendMessageWithEvaluation(speechResult, confidence, speechDuration);
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Speech Recognition Error: ", event.error);
+                if (event.error === 'not-allowed') {
+                    showSystemMessage("마이크 권한이 거부되었습니다. 마이크 사용을 승인해 주세요.");
+                    showPermissionModal();
+                } else if (event.error === 'network') {
+                    showSystemMessage("네트워크 에러가 발생했습니다. 인터넷 연결을 확인해 주세요.");
+                } else if (event.error === 'no-speech') {
+                    // 대화 중 아무 말도 안했을 때 조용히 종료
+                }
+            };
+        } else {
+            console.warn("이 브라우저는 음성 인식을 지원하지 않습니다.");
+        }
+
+        // 마이크 버튼 클릭 이벤트
+        function toggleSpeech() {
+            if (!recognition) {
+                showSystemMessage("사용하시는 브라우저는 음성 인식(STT) 기능을 지원하지 않습니다. Chrome 혹은 Safari 브라우저를 사용해 주세요.");
+                return;
+            }
+
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                // 발화 시작 전 TTS 음성 취소
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                
+                // 브라우저 보안 제약사항 사전 필터링
+                if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') {
+                    showSystemMessage("경고: 음성 인식 API는 브라우저 보안 정책상 HTTPS 환경에서만 마이크 권한 사용을 지원합니다.");
+                }
+                
+                try {
+                    recognition.start();
+                } catch(e) {
+                    console.error("인식 시작 오류:", e);
+                }
+            }
+        }
+
+        // 권한 안내 모달 보이기 / 숨기기
+        function showPermissionModal() {
+            document.getElementById('permission-modal').style.display = 'flex';
+        }
+
+        // 권한 안내 모달 닫기
+        function closeModal() {
+            document.getElementById('permission-modal').style.display = 'none';
+        }
+
+        // 우측 도우미 패널 열고 닫기
+        function toggleHelperPanel() {
+            const panel = document.getElementById('helper-panel');
+            const btn = document.getElementById('helper-toggle');
+            panel.classList.toggle('open');
+            
+            if (panel.classList.contains('open') || window.getComputedStyle(panel).display !== 'none') {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        }
+
+        // TTS 제어 및 변환
+        function toggleTTS() {
+            isTTSEnabled = !isTTSEnabled;
+            const btn = document.getElementById('tts-toggle');
+            if (isTTSEnabled) {
+                btn.classList.add('active');
+                btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> AI 음성 재생 On';
+            } else {
+                btn.classList.remove('active');
+                btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> AI 음성 재생 Off';
+            }
+        }
+
+        // 핸즈프리(자동 연속 마이크) 제어
+        function toggleHandsFree() {
+            isHandsFreeEnabled = !isHandsFreeEnabled;
+            const btn = document.getElementById('handsfree-toggle');
+            if (isHandsFreeEnabled) {
+                btn.classList.add('active');
+                btn.innerHTML = '<i class="fa-solid fa-magic"></i> 자동 마이크 On';
+            } else {
+                btn.classList.remove('active');
+                btn.innerHTML = '<i class="fa-solid fa-magic"></i> 자동 마이크 Off';
+            }
+        }
+
+        // 텍스트를 AI 음성으로 읽기
+        function speakText(text, callback) {
+            if (!isTTSEnabled || !('speechSynthesis' in window)) {
+                if (callback) callback();
+                return;
+            }
+
+            // 한글 주석 등이 들어가지 않게 영문만 발화 필터링
+            const cleanText = text.replace(/\([^)]*\)/g, '').trim(); 
+
+            window.speechSynthesis.cancel(); // 이전 발화 정지
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = 'en-US';
+            
+            // 프리미엄 영문 보이스 선택 설정
+            const voices = window.speechSynthesis.getVoices();
+            const preferredVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha')));
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+            
+            utterance.onend = () => {
+                if (callback) callback();
+            };
+            utterance.onerror = () => {
+                if (callback) callback();
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // 추천 표현 주입하기
+        function applyRecommendation(text) {
+            const inputField = document.getElementById('user-input');
+            inputField.value = text;
+            inputField.focus();
+        }
+
+        // 추천 표현 도우미 렌더링
+        function renderRecommendations(key) {
+            const container = document.getElementById('helper-expressions-container');
+            container.innerHTML = '';
+            
+            scenarios[key].recommendations.forEach(rec => {
+                const card = document.createElement('div');
+                card.className = 'helper-card';
+                card.innerHTML = `
+                    <div class="helper-text">${rec.en}</div>
+                    <div class="helper-meaning">${rec.ko}</div>
+                    <div class="helper-actions">
+                        <button class="helper-btn" onclick="speakText('${rec.en.replace(/'/g, "\\'")}')">
+                            <i class="fa-solid fa-volume-high"></i> 발음 듣기
+                        </button>
+                        <button class="helper-btn" onclick="applyRecommendation('${rec.en.replace(/'/g, "\\'")}')">
+                            <i class="fa-solid fa-file-signature"></i> 자동 입력
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 시나리오 변경 함수
+        function changeScenario(key) {
+            currentKey = key;
+            currentStepIndex = 0; // 단계 초기화
+            
+            // UI 업데이트
+            document.getElementById('current-title').innerText = scenarios[key].title;
+            document.getElementById('current-desc').innerText = scenarios[key].desc;
+            document.getElementById('current-mission').innerText = scenarios[key].mission;
+            document.getElementById('hint-box').innerHTML = `<i class="fa-solid fa-lightbulb" style="color: #22C55E;"></i><span>${scenarios[key].hint}</span>`;
+            
+            // 활성화 스타일 클래스 토글
+            document.querySelectorAll('.scenario-item').forEach(item => item.classList.remove('active'));
+            
+            // 이벤트가 트리거되지 않은 직접 호출에서도 아이템 매칭 활성화
+            const idx = Object.keys(scenarios).indexOf(key);
+            document.querySelectorAll('.scenario-item')[idx].classList.add('active');
+
+            // 추천 표현 갱신 및 렌더링
+            renderRecommendations(key);
+
+            // 채팅창 초기화 및 환영인사
+            const chatWindow = document.getElementById('chat-window');
+            chatWindow.innerHTML = `
+                <div class="message ai">
+                    <div class="avatar">AI</div>
+                    <div class="msg-bubble-container">
+                        <div class="msg-bubble">
+                            ${scenarios[key].welcome}
+                            <button class="speech-guide-btn" onclick="speakText('${scenarios[key].welcome.replace(/'/g, "\\'")}')"><i class="fa-solid fa-volume-high"></i></button>
+                            <div class="translation">${scenarios[key].welcomeKo}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // 시나리오 시작 시 자동으로 환영 메시지 재생
+            setTimeout(() => {
+                speakText(scenarios[key].welcome);
+            }, 300);
+        }
+
+        // 엔터키 핸들러
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // 간단한 시스템 안내 메시지 박스 생성
+        function showSystemMessage(text) {
+            const chatWindow = document.getElementById('chat-window');
+            const systemMsg = document.createElement('div');
+            systemMsg.style.cssText = "align-self: center; background: #FEF2F2; border: 1px solid #FEE2E2; color: #991B1B; padding: 10px 18px; border-radius: 10px; font-size: 13px; text-align: center; max-width: 80%; margin: 10px 0;";
+            systemMsg.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${text}`;
+            chatWindow.appendChild(systemMsg);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        // 상황 인지성 분석 및 코칭 모달 활성화 로직
+        function checkSpeechContextRelevance(text, forceSendCallback) {
+            const lowerText = text.toLowerCase();
+            const currentData = scenarios[currentKey];
+            
+            // 현재 시나리오의 전체 핵심 맥락 어휘들이 포함되어 있는지 검사
+            const matchingKeyword = currentData.contextKeywords.some(kw => lowerText.includes(kw));
+            
+            // 단어 수가 2개 이상이면서, 시나리오 핵심 키워드가 전혀 잡히지 않는 엉뚱한 대화일 때
+            if (text.split(/\s+/).length >= 2 && !matchingKeyword) {
+                const modal = document.getElementById('coach-modal');
+                const modalMsg = document.getElementById('coach-modal-msg');
+                const suggestionsContainer = document.getElementById('coach-suggestions');
+                const forceSendBtn = document.getElementById('coach-force-send-btn');
+                
+                let scenarioDescKo = "";
+                if (currentKey === 'cafe') scenarioDescKo = "카페에서 주문하는";
+                if (currentKey === 'airport') scenarioDescKo = "공항 탑승 수속을 하는";
+                if (currentKey === 'hotel') scenarioDescKo = "호텔 체크인을 진행하는";
+
+                modalMsg.innerHTML = `
+                    입력하신 표현 "${text}"은 <strong>${scenarioDescKo} 상황</strong>과 다른 뉘앙스인 것 같습니다. <br><br>
+                    정해진 상황 시나리오에 몰입하려면 아래 표현들을 추천하지만, <strong>자신만의 개성 있는 표현으로 자유롭게 대화를 계속하고 싶다면 아래 파란색 버튼</strong>을 클릭해 보세요!
+                `;
+                
+                suggestionsContainer.innerHTML = '';
+                currentData.recommendations.slice(0, 2).forEach(rec => {
+                    const opt = document.createElement('div');
+                    opt.className = 'coach-option';
+                    opt.innerHTML = `
+                        <span class="coach-option-text">${rec.en}</span>
+                        <span class="coach-option-ko">${rec.ko}</span>
+                        <button class="coach-option-action" onclick="applyCoachSuggestion('${rec.en.replace(/'/g, "\\'")}')">
+                            <i class="fa-solid fa-file-import"></i> 이 추천 표현 적용하기
+                        </button>
+                    `;
+                    suggestionsContainer.appendChild(opt);
+                });
+
+                // 강제 진행 버튼에 이벤트 바인딩
+                forceSendBtn.onclick = () => {
+                    closeCoachModal();
+                    if (forceSendCallback) forceSendCallback();
+                };
+
+                modal.style.display = 'flex';
+                return false; // 맥락 불일치 감지 (즉시 전송 유예)
+            }
+            return true; // 정상 대화 흐름
+        }
+
+        // 조언 모달 닫기
+        function closeCoachModal() {
+            document.getElementById('coach-modal').style.display = 'none';
+        }
+
+        // 조언 표현을 입력창에 자동 대입해 주는 원클릭 액션
+        function applyCoachSuggestion(text) {
+            applyRecommendation(text);
+            closeCoachModal();
+            showSystemMessage("인공지능 코치의 추천 표현이 적용되었습니다. 전송 버튼을 누르시거나 마이크로 말해 보세요!");
+        }
+
+        // 유저 음성 발화 정밀 평가 엔진 (발음, 유창성, 표현력)
+        function evaluateUserSpeech(text, confidenceScore, duration) {
+            const lowerText = text.toLowerCase();
+            const words = lowerText.split(/\s+/).filter(w => w.length > 0);
+            const wordCount = words.length;
+
+            if (wordCount === 0) return null;
+
+            // 1. 발음 점수
+            let rawConfidence = confidenceScore || 0.85;
+            if (rawConfidence > 0.98) rawConfidence = 0.98;
+            let pronScore = Math.round((rawConfidence - 0.5) / 0.5 * 30 + 70);
+            if (pronScore > 100) pronScore = 100;
+            if (pronScore < 50) pronScore = 50;
+
+            // 2. 유창성 점수 (WPM: 분당 발화 속도)
+            let fluencyScore = 80;
+            let wpm = 0;
+            if (duration && duration > 0) {
+                wpm = Math.round((wordCount / duration) * 60);
+                if (wpm >= 100 && wpm <= 150) {
+                    fluencyScore = 95;
+                } else if (wpm > 70 && wpm < 100) {
+                    fluencyScore = 85;
+                } else if (wpm > 150 && wpm < 200) {
+                    fluencyScore = 90;
+                } else if (wpm <= 70) {
+                    fluencyScore = 70;
+                } else {
+                    fluencyScore = 60;
+                }
+            } else {
+                fluencyScore = wordCount > 4 ? 90 : 80;
+            }
+
+            // 3. 표현의 적절성 & 문법 검출
+            let expressionScore = 85; // 개성 표현 허용을 위해 기본 점수 상향
+            let feedback = "새로운 개성이 넘치는 자연스러운 표현입니다. 주체적인 대화 참여가 돋보입니다!";
+            
+            if (lowerText.includes("i want give") || lowerText.includes("i want order")) {
+                expressionScore = 75;
+                feedback = "tip: 'want give' 보다는 'would like to order' 형태로 to부정사를 결합하면 훨씬 품격 있는 정중한 표현이 됩니다.";
+            } else if (lowerText.includes("give me") && !lowerText.includes("please")) {
+                expressionScore = 78;
+                feedback = "tip: 'Give me ~' 구문은 실무 상황에서 다소 거친 뉘앙스를 풍길 수 있으니 'Can I have ~' 또는 'I would like to order ~'를 추천합니다.";
+            } else if (wordCount <= 2) {
+                expressionScore = 70;
+                feedback = "tip: 한두 마디 단답으로 대답하기보다는 온전한 주어와 동사를 갖춘 하나의 절 형태(Full Sentence)로 말해보세요.";
+            } else {
+                const isHintUsed = ["like to", "can i have", "check this bag", "window seat", "reservation", "keycard", "high floor"].some(phrase => lowerText.includes(phrase));
+                if (isHintUsed) {
+                    expressionScore = 98;
+                    feedback = "제공된 정식 상황 학습 힌트 가이드를 백분 활용하셨습니다. 완벽합니다!";
+                }
+            }
+
+            const overall = Math.round((pronScore + fluencyScore + expressionScore) / 3);
+
+            return {
+                overall,
+                pronunciation: pronScore,
+                fluency: fluencyScore,
+                expression: expressionScore,
+                feedback,
+                wpm: wpm || Math.round(wordCount * 12)
+            };
+        }
+
+        // 음성 인식 완료 콜백 처리
+        function sendMessageWithEvaluation(spokenText, confidence, duration) {
+            executeChatLogic(spokenText, { confidence, duration });
+        }
+
+        // 입력 폼 전송 액션
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            executeChatLogic(text, null);
+            input.value = '';
+        }
+
+        // 대화 논리 핵심 프로세서
+        function executeChatLogic(text, voiceStats) {
+            // 1. 선제 대화 차단 모달 검사 (맥락이 맞지 않으면 팝업을 띄우되, '강제 전송 콜백'을 건네주어 원할 경우 그대로 진행 가능하게 구성)
+            const isRelevant = checkSpeechContextRelevance(text, () => {
+                // 사용자가 강제로 진행 버튼을 눌렀을 때 실행되는 강제 전송 우회 콜백
+                processValidChat(text, voiceStats, true);
+            });
+
+            if (isRelevant) {
+                processValidChat(text, voiceStats, false);
+            }
+        }
+
+        // 실제 유효 대화 렌더링 및 상태 기계 처리 로직
+        function processValidChat(text, voiceStats, isForced) {
+            const chatWindow = document.getElementById('chat-window');
+            const currentData = scenarios[currentKey];
+            const steps = currentData.steps;
+
+            // 1. 유저 발화 평가 연산
+            const evalResult = evaluateUserSpeech(text, voiceStats?.confidence, voiceStats?.duration);
+
+            // 2. 유저 메시지 버블 빌드 및 출력
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.innerHTML = `
+                <div class="avatar">Me</div>
+                <div class="msg-bubble-container">
+                    <div class="msg-bubble">
+                        ${text} ${isForced ? ' <span style="font-size:11px; opacity:0.7;">(Custom Phrase)</span>' : ''}
+                        <button class="speech-guide-btn" style="color: white;" onclick="speakText('${text.replace(/'/g, "\\'")}')"><i class="fa-solid fa-volume-high"></i></button>
+                    </div>
+                </div>
+            `;
+            chatWindow.appendChild(userMsg);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            // 3. 발화 상세 평가 카드 노출
+            if (evalResult) {
+                const evalCard = document.createElement('div');
+                evalCard.className = 'eval-card';
+                
+                const scoreClass = (score) => {
+                    if (score >= 90) return 'perfect';
+                    if (score >= 80) return 'good';
+                    if (score >= 70) return 'average';
+                    return 'poor';
+                };
+
+                evalCard.innerHTML = `
+                    <div class="eval-title">
+                        <span><i class="fa-solid fa-chart-line"></i> Speech Evaluation Report</span>
+                        <span class="total-score">Overall: ${evalResult.overall}점</span>
+                    </div>
+                    <div class="eval-metrics">
+                        <div class="metric">
+                            <div class="metric-name">발음 정확도</div>
+                            <div class="metric-score ${scoreClass(evalResult.pronunciation)}">${evalResult.pronunciation}점</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-name">유창성 (${evalResult.wpm} WPM)</div>
+                            <div class="metric-score ${scoreClass(evalResult.fluency)}">${evalResult.fluency}점</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-name">표현의 적절성</div>
+                            <div class="metric-score ${scoreClass(evalResult.expression)}">${evalResult.expression}점</div>
+                        </div>
+                    </div>
+                    <div class="eval-feedback">
+                        <i class="fa-solid fa-circle-info"></i> ${evalResult.feedback}
+                    </div>
+                `;
+                chatWindow.appendChild(evalCard);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+
+            // 4. 상태 기계(State Machine) 대화 판단 및 안내 흐름
+            setTimeout(() => {
+                let aiReply = "";
+                let aiReplyKo = "";
+                const lowerText = text.toLowerCase();
+
+                // 모든 단계가 완료된 이후 대화 분기 처리
+                if (currentStepIndex >= steps.length) {
+                    aiReply = "Your role-play is already successfully complete! You can choose another scenario on the left panel to practice more.";
+                    aiReplyKo = "이 롤플레잉은 이미 완벽하게 완료되었습니다! 왼쪽 패널에서 다른 새로운 시나리오를 선택하여 연습해 보세요.";
+                } else {
+                    const currentStep = steps[currentStepIndex];
+                    
+                    // 강제 통과가 켜졌거나, 사용자의 대답 키워드가 일치하는 경우
+                    const isMatched = isForced || currentStep.keywords.some(keyword => lowerText.includes(keyword));
+
+                    if (isMatched) {
+                        // 통과 시: 다음 대화 흐름으로 진행하고 단계 지수 상승
+                        aiReply = currentStep.reply;
+                        aiReplyKo = currentStep.replyKo;
+                        currentStepIndex++; 
+                    } else {
+                        // 미달 시: 현재 단계를 고수하며, 사용자에게 알맞은 정보를 유도하는 친절한 유도용 멘트(Fallback) 실행
+                        aiReply = currentStep.fallback;
+                        aiReplyKo = currentStep.fallbackKo;
+                    }
+                }
+
+                // AI 말풍선 출력 및 목소리 재생
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'message ai';
+                aiMsg.innerHTML = `
+                    <div class="avatar">AI</div>
+                    <div class="msg-bubble-container">
+                        <div class="msg-bubble">
+                            ${aiReply}
+                            <button class="speech-guide-btn" onclick="speakText('${aiReply.replace(/'/g, "\\'")}')"><i class="fa-solid fa-volume-high"></i></button>
+                            <div class="translation">${aiReplyKo}</div>
+                        </div>
+                    </div>
+                `;
+                chatWindow.appendChild(aiMsg);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+
+                speakText(aiReply, () => {
+                    // 핸즈프리 모드(마이크 자동 재생 루프)가 작동 중인 경우
+                    if (isHandsFreeEnabled && !isRecording && recognition) {
+                        setTimeout(() => {
+                            recognition.start();
+                        }, 400);
+                    }
+                });
+
+            }, 1200);
+        }
+
+        window.onload = function() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+            }
+            changeScenario('cafe');
+        };
+    </script>
+</body>
+</html>
