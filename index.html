@@ -432,7 +432,7 @@
         /* 하단 입력창 및 힌트 */
         .chat-footer {
             background-color: white;
-            padding: 20px 30px;
+            padding: 20px 30px 10px 30px; /* 저작권 공간을 위해 하단 패딩 조정 */
             border-top: 1px solid var(--border-color);
             position: relative;
         }
@@ -454,6 +454,7 @@
             display: flex;
             gap: 12px;
             align-items: center;
+            margin-bottom: 15px; /* 저작권 문구와의 간격 확보 */
         }
 
         .input-area input {
@@ -468,6 +469,17 @@
 
         .input-area input:focus {
             border-color: var(--primary);
+        }
+
+        /* 저작권 표시용 푸터 */
+        .copyright-footer {
+            text-align: center;
+            font-size: 11px;
+            color: var(--gray);
+            user-select: none;
+            width: 100%;
+            font-weight: 500;
+            letter-spacing: 0.02em;
         }
 
         /* 기능 버튼 디자인 */
@@ -886,6 +898,10 @@
                 </button>
                 <input type="text" id="user-input" placeholder="음성 버튼을 누르거나 영어 문장을 직접 입력하세요..." onkeypress="handleKeyPress(event)">
                 <button class="btn-circle btn-send" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+            <!-- 하단 중앙 저작권 안내 푸터 -->
+            <div class="copyright-footer">
+                Copyright © 2026 GinaChoo. All rights reserved.
             </div>
         </div>
     </div>
@@ -1383,6 +1399,10 @@
         }
 
         // 조언 모달 닫기
+        function closeModal() {
+            document.getElementById('permission-modal').style.display = 'none';
+        }
+
         function closeCoachModal() {
             document.getElementById('coach-modal').style.display = 'none';
         }
